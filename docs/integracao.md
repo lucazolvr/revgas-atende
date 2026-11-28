@@ -22,6 +22,8 @@ O bot atende **qualquer caixa de entrada** do Chatwoot que tenha o Agent Bot "Re
 
 Depois de criar a caixa: **Configurações → Caixas de entrada → (a caixa) → Bot → "RevGás Atende"**. Pronto: o bot passa a responder ali também.
 
+No chat do site, desligue também **"Coletar e-mail"** nas configurações da caixa: senão o Chatwoot pede o e-mail do cliente antes de o bot começar.
+
 ## 2. Página de pedidos pronta: `/pedir`
 
 Um cardápio para celular (produtos com estoque do ERP, carrinho, entrega, pagamento, "Acompanhar pedido"), servido pelo próprio sistema. Para usar numa landing page ou no Instagram, basta um **link ou botão** para ela:
