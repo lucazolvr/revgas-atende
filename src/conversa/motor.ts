@@ -9,12 +9,12 @@ import { extrairRegras, separarEndereco } from './regras.js';
 
 export type Estado =
   | 'INICIO' | 'NOME' | 'PRODUTO' | 'QUANTIDADE' | 'ENDERECO' | 'PAGAMENTO' | 'TROCO' | 'RESUMO' | 'CORRIGIR' | 'REGISTRADO'
-  | 'MENU' | 'ACOMPANHAR' | 'CANCELAR' | 'CONFIRMA_CANCELAR' | 'DUVIDA';
+  | 'MENU' | 'ACOMPANHAR' | 'CANCELAR' | 'CONFIRMA_CANCELAR' | 'DUVIDA' | 'TELEFONE';
 
 /** Etapas de montar um pedido: aqui "cancelar" só descarta o pedido em andamento (ainda não existe venda). */
-const ETAPAS_DO_PEDIDO: Estado[] = ['NOME', 'PRODUTO', 'QUANTIDADE', 'ENDERECO', 'PAGAMENTO', 'TROCO', 'RESUMO', 'CORRIGIR'];
-/** Etapas em que a resposta é um número de lista ou "sim/não": não gastam chamada de IA. */
-const SEM_IA: Estado[] = ['ACOMPANHAR', 'CANCELAR', 'CONFIRMA_CANCELAR', 'DUVIDA'];
+const ETAPAS_DO_PEDIDO: Estado[] = ['NOME', 'PRODUTO', 'QUANTIDADE', 'ENDERECO', 'PAGAMENTO', 'TROCO', 'TELEFONE', 'RESUMO', 'CORRIGIR'];
+/** Etapas em que a resposta é um número de lista, "sim/não" ou o telefone: não gastam chamada de IA. */
+const SEM_IA: Estado[] = ['ACOMPANHAR', 'CANCELAR', 'CONFIRMA_CANCELAR', 'DUVIDA', 'TELEFONE'];
 
 /**
  * `trocoParaCentavos === 0` significa "não precisa de troco".
@@ -490,6 +490,9 @@ export function separarCidadeUf(texto: string): { cidade: string; uf?: string } 
 }
 
 /** Primeiro campo que falta, na ordem em que o pedido é perguntado. */
+/** 55 + DDD + 8 ou 9 dígitos. */
+const telefoneCompleto = (t: string) => /^55\d{10,11}$/.test(t);
+
 export function proximoEstado(p: Pedido, cat: Produto[]): Estado {
   if (!p.nome) return 'NOME';
   if (!p.produto) return 'PRODUTO';
@@ -500,6 +503,8 @@ export function proximoEstado(p: Pedido, cat: Produto[]): Estado {
     const t = p.trocoParaCentavos;
     if (t === undefined || (t > 0 && t <= totalCentavos(p, cat))) return 'TROCO';
   }
+  // Instagram, Messenger e chat do site não mandam o telefone: a venda e o "meus pedidos" precisam dele.
+  if (!telefoneCompleto(p.telefone)) return 'TELEFONE';
   return 'RESUMO';
 }
 
@@ -515,6 +520,7 @@ function pergunta(s: Sessao, cat: Produto[]): string {
     }
     case 'PAGAMENTO': return M.menuPagamento();
     case 'TROCO': return M.PERGUNTA_TROCO;
+    case 'TELEFONE': return M.PERGUNTA_TELEFONE;
     case 'RESUMO': return M.resumo(s.pedido, cat);
     case 'CORRIGIR': return M.MENU_CORRIGIR;
     default: return '';
@@ -596,6 +602,13 @@ function aplicarTexto(s: Sessao, texto: string, cat: Produto[], disponiveis: Pro
       const codigo = (i ? FORMAS_PAGAMENTO[i - 1]?.codigo : undefined) ?? porPalavra.find(([r]) => r.test(n))?.[1];
       if (!codigo) return false;
       p.pagamento = codigo as Pedido['pagamento'];
+      return true;
+    }
+    case 'TELEFONE': {
+      const d = t.replace(/\D/g, '');
+      const completo = d.length === 10 || d.length === 11 ? `55${d}` : d;
+      if (!telefoneCompleto(completo)) return M.TELEFONE_INVALIDO + M.PERGUNTA_TELEFONE;
+      p.telefone = completo;
       return true;
     }
     case 'TROCO': {

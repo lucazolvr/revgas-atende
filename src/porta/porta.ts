@@ -112,6 +112,7 @@ export function criarPorta(deps: DepsPorta) {
 
     /** Cliente que volta: nome e endereço do cadastro no ERP; sem cadastro, os da última venda. */
     async clienteAnterior(telefone: string): Promise<Pick<Pedido, 'nome' | 'endereco'> | null> {
+      if (telefone.replace(/\D/g, '').length < 10) return null; // canal sem telefone: ninguém a reconhecer
       const c = await api.clientePorTelefone(telefone).catch(() => null);
       if (c) return { nome: c.nome, endereco: c.endereco };
       return api.ultimoCliente(telefone);

@@ -1,5 +1,29 @@
 /** `texto` vazio = só anexo (áudio, foto...). */
-export type MensagemRecebida = { conversaId: number; telefone: string; texto: string };
+export type MensagemRecebida = {
+  conversaId: number;
+  /** Só dígitos; vazio nos canais sem telefone (Instagram, Messenger, chat do site): o bot pergunta. */
+  telefone: string;
+  texto: string;
+  /** De onde veio: "WhatsApp", "Instagram", "Chat do site"… (vai na venda e nas métricas). */
+  canal: string;
+};
+
+/** Tipo da caixa de entrada do Chatwoot → nome do canal. `Channel::Api` é o WhatsApp via WAHA. */
+const CANAIS: Record<string, string> = {
+  'Channel::Api': 'WhatsApp',
+  'Channel::Whatsapp': 'WhatsApp',
+  'Channel::Instagram': 'Instagram',
+  'Channel::FacebookPage': 'Messenger',
+  'Channel::Telegram': 'Telegram',
+  'Channel::WebWidget': 'Chat do site',
+  'Channel::Email': 'E-mail',
+  'Channel::Sms': 'SMS',
+};
+
+function canalDa(channel: unknown): string {
+  if (typeof channel !== 'string' || !channel) return 'WhatsApp';
+  return CANAIS[channel] ?? channel.replace(/^Channel::/, '').slice(0, 40);
+}
 
 /**
  * Filtra o webhook do Agent Bot: só mensagens de texto do cliente numa conversa que ainda
@@ -13,7 +37,7 @@ export function extrairMensagem(payload: unknown): MensagemRecebida | null {
     content?: string | null;
     attachments?: unknown[];
     sender?: { phone_number?: string | null; identifier?: string | null };
-    conversation?: { id?: number; status?: string; meta?: { sender?: { phone_number?: string | null; identifier?: string | null } } };
+    conversation?: { id?: number; status?: string; channel?: unknown; meta?: { sender?: { phone_number?: string | null; identifier?: string | null } } };
   } | null;
   if (!p || p.event !== 'message_created' || p.message_type !== 'incoming' || p.private) return null;
   const conversa = p.conversation;
@@ -28,7 +52,7 @@ export function extrairMensagem(payload: unknown): MensagemRecebida | null {
   // Áudio, foto ou figurinha sem texto chegam como texto vazio: o servidor pede para escrever.
   if (!texto && !p.attachments?.length) return null;
   const telefone = (conversa.meta?.sender?.phone_number ?? p.sender?.phone_number ?? '').replace(/\D/g, '');
-  return { conversaId, telefone, texto: texto.slice(0, 2000) };
+  return { conversaId, telefone, texto: texto.slice(0, 2000), canal: canalDa(conversa.channel) };
 }
 
 export class ClienteChatwoot {

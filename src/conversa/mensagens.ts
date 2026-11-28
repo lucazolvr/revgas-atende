@@ -11,6 +11,8 @@ export const SEGURANCA = readFileSync(new URL('../../config/seguranca.md', impor
 
 export const BOAS_VINDAS = 'Olá! 👋 Sou o atendente virtual da revenda. Vou anotar seu pedido de gás rapidinho.';
 export const PERGUNTA_NOME = 'Qual é o seu nome?';
+export const PERGUNTA_TELEFONE = 'Qual o seu telefone com DDD? (só números, ex.: 86 99999-0000)';
+export const TELEFONE_INVALIDO = 'Não reconheci esse número. ';
 export const PERGUNTA_QUANTIDADE = 'Quantas unidades? (de 1 a 20)';
 export const PERGUNTA_ENDERECO: Record<string, string> = {
   logradouro: 'Qual a rua (ou avenida) para a entrega?',

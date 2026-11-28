@@ -121,3 +121,13 @@ describe('porta RevGás', () => {
     expect(await porta.clienteAnterior('5586911112222')).toEqual({ nome: 'Bia', endereco: ENDERECO });
   });
 });
+
+describe('porta: telefone vazio (canal sem telefone)', () => {
+  it('não reconhece ninguém nem consulta o ERP sem telefone', async () => {
+    const { api, porta } = montar();
+    api.clientes.push({ id: 5, nome: 'Ana', telefone: '5586977776666', endereco: ENDERECO });
+    const buscar = vi.spyOn(api, 'clientePorTelefone');
+    expect(await porta.clienteAnterior('')).toBeNull();
+    expect(buscar).not.toHaveBeenCalled();
+  });
+});

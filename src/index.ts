@@ -58,7 +58,7 @@ const { app, ocioso } = criarServidor({
   interpretadorPara: (telefone) =>
     gemini && (iaParaTodos || config.NUMEROS_IA.includes(chaveTelefone(telefone))) ? gemini : null,
   responderDuvida: (texto) => conhecimento?.responder(texto) ?? Promise.resolve(null),
-  registrar: (p, conversaId) => registrarPeloChat(porta, p, 'WhatsApp', conversaId),
+  registrar: (p, conversaId, canal) => registrarPeloChat(porta, p, canal, conversaId),
   clienteAnterior: (telefone) => porta.clienteAnterior(telefone),
   consultas: api,
 });

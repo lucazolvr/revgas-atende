@@ -346,6 +346,8 @@ export class ApiRevGasHttp implements ApiRevGas, ConsultaVendas, BuscaCliente, C
   }
 
   async clientePorTelefone(telefone: string) {
+    // Sem número, GET /customers?phone= listaria clientes quaisquer: nunca "reconhecer" a pessoa errada.
+    if (telefone.replace(/\D/g, '').length < 10) return null;
     for (const numero of variantesTelefone(telefone)) {
       const r = await this.consultar('GET', `/customers?phone=${numero}&page_size=5`);
       if (r.status !== 200) throw new Error(`GET /customers respondeu ${r.status}`);
