@@ -4,7 +4,7 @@ import { InterpretadorFalso } from '../src/ia/interpretacao.js';
 import { criarServidor } from '../src/servidor.js';
 import { ApiRevGasFalsa } from '../src/vendas/api-revgas.js';
 import { carregarCatalogo } from '../src/vendas/catalogo.js';
-import { corpoDaVenda } from '../src/vendas/pedido.js';
+import { dadosDoPedido, montarCorpo } from '../src/vendas/pedido.js';
 import { registrarVenda } from '../src/vendas/registrar.js';
 import { webhook } from './ajuda.js';
 
@@ -35,7 +35,9 @@ function montar(
     interpretadorPara,
     responderDuvida,
     limites,
-    registrar: (p, conversaId) => registrarVenda(api, corpoDaVenda(p, catalogo, { clienteId: 1, estabelecimentoId: 1, conversaId })),
+    // Pelo WhatsApp a observação fica como sempre; outros canais levam "Canal: X." (como na porta).
+    registrar: (p, conversaId, canal) => registrarVenda(api, montarCorpo(
+      dadosDoPedido(p, { conversaId, ...(canal !== 'WhatsApp' && { canal }) }), catalogo, { clienteId: 1, estabelecimentoId: 1 })),
     clienteAnterior: comHistorico ? (t) => api.ultimoCliente(t) : undefined,
     consultas: api,
   });
@@ -277,5 +279,19 @@ describe('servidor', () => {
     const ultima = (chatwoot.responder.mock.calls.at(-1) as unknown as [number, string])[1];
     expect(ultima).toContain('1 - Botijão P45 (45kg)');
     expect(ultima).not.toContain('P13');
+  });
+});
+
+describe('canal sem telefone (chat do site)', () => {
+  it('pede o telefone e a venda sai com o canal e o número informado', async () => {
+    const { ocioso, api, chatwoot, enviar } = montar();
+    const site = { id: 30, channel: 'Channel::WebWidget', meta: { sender: { phone_number: null } } };
+    for (const m of ['oi', '1', 'Maria', '1', '2', 'Rua Nova', '10', 'Centro', 'Teresina', '1']) await enviar(m, site);
+    await ocioso();
+    expect(chatwoot.responder).toHaveBeenLastCalledWith(30, expect.stringContaining('telefone'));
+    for (const m of ['86 99999-0000', '1']) await enviar(m, site);
+    await ocioso();
+    expect(api.vendas[0]!.observation).toBe('Pedido via Chat do site (RevGás Atende). Cliente: Maria 5586999990000. Conversa 30. Canal: Chat do site.');
+    expect(api.vendas[0]!.channel).toBe('INTEGRATION');
   });
 });

@@ -20,7 +20,7 @@ export type DepsServidor = {
   catalogo: Produto[];
   interpretadorPara: (telefone: string) => Interpretador | null;
   /** Cria a venda; `conversaId` vai na observação, para o painel ligar a venda à conversa. */
-  registrar: (p: Pedido, conversaId: number) => Promise<ResultadoRegistro>;
+  registrar: (p: Pedido, conversaId: number, canal: string) => Promise<ResultadoRegistro>;
   /** Nome e endereço do último pedido desse telefone (cliente que volta não repete tudo). */
   clienteAnterior?: (telefone: string) => Promise<Pick<Pedido, 'nome' | 'endereco'> | null>;
   responderDuvida?: (texto: string) => Promise<string | null>;
@@ -62,16 +62,14 @@ export function criarServidor(deps: DepsServidor) {
     const { sessao: nova, acoes } = await processar(sessao, msg.texto, {
       catalogo: deps.catalogo,
       interpretador,
-      registrar: async (p) => {
-        const r = await deps.registrar(p, msg.conversaId);
-        registrarEvento({ conversaId: msg.conversaId, tipo: 'venda', resultado: r.tipo });
-        return r;
-      },
+      // A porta registra o evento "venda" (com o canal); aqui só passa a conversa.
+      registrar: (p) => deps.registrar(p, msg.conversaId, msg.canal),
       // A mesma regra de privacidade da interpretação vale para o RAG: fora de
       // NUMEROS_IA não enviamos a pergunta ao Gemini e o motor usa o fallback.
       responderDuvida: async (texto) => responderFaq(texto, deps.catalogo) ??
         (interpretador ? (await deps.responderDuvida?.(texto)) ?? null : null),
-      ...consultasDoCliente(msg),
+      // Canal sem telefone (chat do site, Instagram): vale o que o cliente informou na conversa.
+      ...consultasDoCliente({ ...msg, telefone: msg.telefone || sessao.pedido.telefone }),
     });
     // Depois de passar para um humano, se a conversa voltar ao bot começa um pedido novo
     // (mantendo nome e endereço), em vez de retomar do meio.

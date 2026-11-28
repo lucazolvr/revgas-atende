@@ -310,7 +310,7 @@ describe('ehEmergencia', () => {
 describe('menu principal, acompanhar e cancelar (Tarefa 3)', () => {
   const venda = (id: number, extra: Partial<VendaResumo> = {}): VendaResumo => ({
     id, data: '2026-11-24T13:30:00.000Z', status: 'ACTIVE', total: 220, endereco: 'Rua Nova, 10', pago: false,
-    doBot: true, cliente: 'Maria', conversaId: 7, itens: '2x GLP 13KG', pagamento: 'PIX', ...extra,
+    doBot: true, cliente: 'Maria', conversaId: 7, itens: '2x GLP 13KG', pagamento: 'PIX', telefone: '5586999990000', canal: null, ...extra,
   });
   const historicoDe = (v: VendaResumo): HistoricoVenda => ({ ...v, logs: [{ status: 'OPEN', quando: v.data }, { status: 'ACTIVE', quando: v.data }] });
 
@@ -576,5 +576,28 @@ describe('produtos, estoque e revenda aberta (Tarefa 4)', () => {
     const { sessao, acoes } = await conversa(comEstoque({ P13: 0 }), ['oi', '1', 'Maria', 'p13']);
     expect(sessao.estado).toBe('PRODUTO');
     expect(textoDe(acoes)).toContain(M.produtoEmFalta('Botijão P13 (13kg)'));
+  });
+});
+
+describe('canal sem telefone (Instagram, chat do site)', () => {
+  it('pergunta o telefone antes do resumo e só registra com ele', async () => {
+    const d = deps();
+    const semFone = novaSessao('');
+    let r = await conversa(d, ['1', 'Maria', '1', '2', 'Rua Nova', '10', 'Centro', 'Teresina', '1'], { ...semFone, estado: 'MENU' });
+    expect(r.sessao.estado).toBe('TELEFONE');
+    expect(textoDe(r.acoes)).toContain(M.PERGUNTA_TELEFONE);
+    r = await conversa(d, ['123'], r.sessao);
+    expect(r.sessao.estado).toBe('TELEFONE');
+    r = await conversa(d, ['(86) 99999-0000'], r.sessao);
+    expect(r.sessao.estado).toBe('RESUMO');
+    expect(r.sessao.pedido.telefone).toBe('5586999990000');
+    expect(d.registrar).not.toHaveBeenCalled();
+    r = await conversa(d, ['1'], r.sessao);
+    expect(vi.mocked(d.registrar).mock.calls[0]![0]).toMatchObject({ telefone: '5586999990000' });
+  });
+
+  it('pelo WhatsApp (telefone conhecido) não pergunta', async () => {
+    const { sessao } = await conversa(deps(), ['oi', '1', 'Maria', '1', '2', 'Rua Nova', '10', 'Centro', 'Teresina', '1']);
+    expect(sessao.estado).toBe('RESUMO');
   });
 });

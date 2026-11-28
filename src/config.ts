@@ -51,6 +51,8 @@ const esquema = z
     // Curto demais vira "painel desligado" com aviso (ver carregarConfig): é recurso opcional e
     // não pode impedir o bot de atender o WhatsApp.
     PAINEL_TOKEN: z.preprocess(vazioParaUndefined, z.string().trim().transform((t) => (tokenPainelValido(t) ? t : undefined)).optional()),
+    // API de pedidos: sistemas parceiros ("loja-x:<chave 24+>,site:<chave>"). Vazio = só a página /pedir.
+    PORTA_CANAIS: z.string().default(''),
     PAINEL_ORIGENS: z
       .string()
       .default('http://localhost:3000,http://127.0.0.1:3000')

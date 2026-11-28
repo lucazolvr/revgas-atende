@@ -182,7 +182,7 @@ describe('ApiRevGasHttp v2', () => {
     expect(vendas.map((v) => v.id)).toEqual([9, 5, 2, 4, 1]);
     expect(vendas[0]).toEqual({
       id: 9, data: '2026-11-23T20:00:00-03:00', status: 'ACTIVE', total: 110, endereco: 'Rua Nova, 10', pago: false, doBot: true,
-      cliente: 'Maria', conversaId: null, itens: '', pagamento: '',
+      cliente: 'Maria', conversaId: null, itens: '', pagamento: '', telefone: '5586999990000', canal: null,
     });
   });
 
@@ -277,5 +277,61 @@ describe('ApiRevGasFalsa v2', () => {
     expect(await api.vendasDoCliente('5586999990000')).toEqual([]);
     expect(await api.historico(1)).toMatchObject({ status: 'CANCEL', logs: [{ status: 'OPEN' }, { status: 'CANCEL' }] });
     expect(await api.situacao()).toEqual({ aceitaPedido: true, permiteCancelar: true });
+  });
+});
+
+// --- v3: clientes reais (Tarefa 1) ---
+
+describe('clientes no ERP', () => {
+  const cliente = { id: 77, name: 'Maria', phones: ['+5586999990000'], location: 'Rua Nova', number: '10', neighborhood: 'Centro', city: 'Teresina', state_federation: 'Piauí' };
+
+  it('acha pelo telefone, tentando com e sem o 9; a UF por extenso vira sigla', async () => {
+    const { f, urls } = roteador({
+      '/customers?phone=5586999990000&page_size=5': { data: [], pagination: { has_next: false } },
+      '/customers?phone=558699990000&page_size=5': { data: [cliente], pagination: { has_next: false } },
+    });
+    expect(await http(f).clientePorTelefone('558699990000')).toEqual({
+      id: 77, nome: 'Maria', telefone: '5586999990000',
+      endereco: { logradouro: 'Rua Nova', numero: '10', bairro: 'Centro', cidade: 'Teresina', uf: 'PI' },
+    });
+    expect(urls).toEqual(['GET /customers?phone=5586999990000&page_size=5', 'GET /customers?phone=558699990000&page_size=5']);
+  });
+
+  it('sem cliente nas duas variantes → null', async () => {
+    const { f } = roteador({ '/customers': { data: [], pagination: { has_next: false } } });
+    expect(await http(f).clientePorTelefone('5586999990000')).toBeNull();
+  });
+
+  it('cria o cliente e lê o id da resposta (com ou sem envelope data)', async () => {
+    for (const resposta of [{ id: 6523203 }, { data: { id: 6523203 } }]) {
+      let corpo: Record<string, unknown> = {};
+      const f = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+        corpo = JSON.parse(String(init?.body));
+        return new Response(JSON.stringify(resposta), { status: 201 });
+      });
+      const c = await http(f as never).criarCliente({
+        nome: 'Maria', telefone: '5586999990000',
+        endereco: { logradouro: 'Rua Nova', numero: '10', bairro: 'Centro', cidade: 'Teresina', uf: 'PI' },
+      });
+      expect(c.id).toBe(6523203);
+      expect(corpo).toEqual({
+        name: 'Maria', type: 'PHYSICAL', phones: ['+5586999990000'],
+        location: 'Rua Nova', number: '10', neighborhood: 'Centro', city: 'Teresina', state_federation: 'PI',
+      });
+    }
+  });
+
+  it('criar cliente recusado pela API lança erro', async () => {
+    const { f } = roteador({ '/customers': [422, { message: 'inválido' }] });
+    await expect(http(f).criarCliente({ nome: 'M', telefone: '5586999990000', endereco: { logradouro: 'R', numero: '1', bairro: 'B', cidade: 'C', uf: 'PI' } }))
+      .rejects.toThrow(/422/);
+  });
+
+  it('ApiRevGasFalsa: cria e acha o cliente em memória', async () => {
+    const api = new ApiRevGasFalsa();
+    const endereco = { logradouro: 'Rua Nova', numero: '10', bairro: 'Centro', cidade: 'Teresina', uf: 'PI' };
+    const criado = await api.criarCliente({ nome: 'Maria', telefone: '5586999990000', endereco });
+    expect(await api.clientePorTelefone('558699990000')).toEqual(criado);
+    expect(await api.clientePorTelefone('5586988887777')).toBeNull();
   });
 });

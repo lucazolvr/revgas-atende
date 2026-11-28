@@ -69,3 +69,21 @@ Outros pontos:
 - O `npm run setup` manda rodar `docker compose up -d --build bot`; o README, `docker compose up -d --build`. Foi usado o do README, que também roda o `chatwoot-config` com o token novo.
 - Memória: o Docker com WSL2 fica limitado a metade da RAM (~3,7 GB neste notebook). Com tudo no ar, os containers usaram ~1,5 GB, então não foi preciso mudar o limite. Fechar outros programas ajudou, porque sobrava pouco para o Windows.
 - Com `VENDA_REAL=true` (valor do `.env` da equipe), todo pedido confirmado no ensaio cria venda na API de teste e precisa ser cancelado depois.
+
+## Demonstração da v3: um pedido por canal, todos na RevGás
+
+Mostra que a integração com a API RevGás é o centro e os canais são só entradas. Tela dividida: WhatsApp no celular, a página `/pedir` no navegador, o "Pedidos de hoje" do Chatwoot e o Metabase ("Integração RevGás", atualizando a cada minuto).
+
+1. **Página de pedidos** (`http://127.0.0.1:3001/pedir`): mostrar o selo "Aberta agora" e o estoque vindos do ERP, montar um carrinho (1 P13 + 1 água), preencher a entrega e confirmar. Mostrar o número da venda e o "Acompanhar pedido".
+2. **No Chatwoot**, "Pedidos de hoje": a venda aparece com "via Página de pedidos". **No Metabase**, a venda entra em "Vendas por canal" e as chamadas (`POST /customers`, `POST /sales`) em "Requisições recentes".
+3. **WhatsApp com o mesmo telefone**: "oi" → o bot reconhece a pessoa pelo **cadastro da RevGás** ("Olá de novo…") e, em "Acompanhar meu pedido", mostra o pedido feito pela página.
+4. **Chat do site** (caixa Website do Chatwoot, se estiver criada): um pedido completo, com o bot pedindo o telefone antes do resumo.
+5. **Sistema parceiro**: um `curl` com a chave de `PORTA_CANAIS` (ver `docs/integracao.md`) cria um pedido que aparece como "via API (nome)".
+6. **Cancelar** as vendas de teste pela página, pelo WhatsApp ou pelo painel.
+
+### Ensaio da v3 (28/11/2026)
+
+- Página `/pedir` em tela de celular, temas claro e escuro: pedido de 1 P13 + 1 Água 20L (R$ 122,00) virou a **venda 31080054**, no **cliente real criado pela porta** (id 6523227), canal `INTEGRATION`, observação "Pedido via Página de pedidos…". O "Acompanhar pedido" mostrou status e histórico; a venda foi cancelada pela API de pedidos (o segundo cancelamento respondeu "já cancelado").
+- Controles conferidos no servidor no ar: consulta com outro telefone → 404; chamada de outro site (Origin) → 403; validação dos campos da entrega na própria página.
+- O pedido levou cerca de 9 s para confirmar: a porta busca o cliente (com e sem o 9), cria o cadastro e cria a venda, em fila de 1 requisição por segundo.
+- Não ensaiado: chat do site (a caixa Website ainda não foi criada no Chatwoot local) e um parceiro com chave real.

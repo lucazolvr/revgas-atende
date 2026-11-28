@@ -1,4 +1,5 @@
-import { clienteDaVenda, diaDaRevenda, type CorpoVenda, type Pedido, type VendaListada } from './pedido.js';
+import { chaveTelefone } from '../config.js';
+import { clienteDaVenda, diaDaRevenda, siglaUf, type CorpoVenda, type Endereco, type Pedido, type VendaListada } from './pedido.js';
 
 export type Resposta = { status: number; dados: unknown };
 
@@ -23,6 +24,10 @@ export type VendaResumo = {
   itens: string;
   /** Código da forma de pagamento (PIX, MONEY…); vazio se a venda não tiver. */
   pagamento: string;
+  /** Telefone do cliente na observação (só dígitos); confere o dono do pedido nos canais externos. */
+  telefone: string | null;
+  /** "Instagram", "Página de pedidos"… da observação (`Canal: X.`); null em vendas antigas. */
+  canal: string | null;
 };
 export type HistoricoVenda = VendaResumo & { logs: { status: string; quando: string }[] };
 export type ProdutoErp = { id: number; descricao: string; estoque: number; ativo: boolean };
@@ -62,6 +67,46 @@ export interface ConsultaErp {
   situacao(): Promise<SituacaoRevenda>;
 }
 
+/** Cliente cadastrado no ERP. `telefone`: só dígitos, com 55. */
+export type ClienteErp = { id: number; nome: string; telefone: string; endereco: Partial<Endereco> };
+
+/** Cadastro de clientes no ERP (liberado pela chave de 28/11/2026). */
+export interface ClientesErp {
+  /** Primeiro cliente cujo telefone bate (com e sem o 9 extra). null = não achou. */
+  clientePorTelefone(telefone: string): Promise<ClienteErp | null>;
+  /** Cria no ERP e devolve o cliente com o id novo. Lança erro se a API recusar. */
+  criarCliente(c: { nome: string; telefone: string; endereco: Endereco }): Promise<ClienteErp>;
+}
+
+/** O mesmo celular com e sem o 9 extra (o WhatsApp às vezes manda sem ele). */
+function variantesTelefone(telefone: string): string[] {
+  const d = telefone.replace(/\D/g, '');
+  const sem9 = chaveTelefone(d);
+  const com9 = sem9.length === 12 && sem9.startsWith('55') ? `${sem9.slice(0, 4)}9${sem9.slice(4)}` : sem9;
+  return [...new Set([com9, sem9])];
+}
+
+type ClienteApi = {
+  id: number;
+  name?: string;
+  phones?: string[];
+  location?: string;
+  number?: string;
+  neighborhood?: string;
+  city?: string;
+  state_federation?: string;
+};
+
+function clienteDaApi(c: ClienteApi, telefone: string): ClienteErp {
+  const endereco: Partial<Endereco> = { logradouro: c.location, numero: c.number, bairro: c.neighborhood, cidade: c.city, uf: siglaUf(c.state_federation) };
+  return {
+    id: c.id,
+    nome: c.name ?? '',
+    telefone: (c.phones?.[0] ?? telefone).replace(/\D/g, ''),
+    endereco: Object.fromEntries(Object.entries(endereco).filter(([, v]) => v)) as Partial<Endereco>,
+  };
+}
+
 /** Venda criada por este bot: do nosso estabelecimento (quando configurado) e com a marca na observação. */
 function ehDoBot(v: VendaApi, estabelecimentoId?: number): boolean {
   return (!estabelecimentoId || v.establishment_id === estabelecimentoId) && !!v.observation?.includes('RevGás Atende');
@@ -93,6 +138,8 @@ function resumo(v: VendaApi, estabelecimentoId?: number): VendaResumo {
     conversaId: Number(v.observation?.match(/Conversa (\d+)\./)?.[1]) || null,
     itens: (v.products ?? []).map((p) => `${p.quantity}x ${p.product_description ?? `produto ${p.product_id}`}`).join(', '),
     pagamento: v.payments?.[0]?.payment_type ?? '',
+    telefone: v.observation?.match(/Cliente: .+? \+?(\d{10,13})\./)?.[1] ?? null,
+    canal: v.observation?.match(/Canal: ([^.]+)\./)?.[1] ?? null,
   };
 }
 
@@ -100,8 +147,20 @@ const MAXIMO_DO_CLIENTE = 5;
 const recentesPrimeiro = (a: VendaResumo, b: VendaResumo) => Date.parse(b.data) - Date.parse(a.data);
 
 /** Imita o ERP em memória. Padrão nos testes e na demo sem VENDA_REAL. */
-export class ApiRevGasFalsa implements ApiRevGas, ConsultaVendas, BuscaCliente, ConsultaErp {
+export class ApiRevGasFalsa implements ApiRevGas, ConsultaVendas, BuscaCliente, ConsultaErp, ClientesErp {
   vendas: CorpoVenda[] = [];
+  clientes: ClienteErp[] = [];
+
+  async clientePorTelefone(telefone: string) {
+    const chave = chaveTelefone(telefone);
+    return this.clientes.find((c) => chaveTelefone(c.telefone) === chave) ?? null;
+  }
+
+  async criarCliente(c: { nome: string; telefone: string; endereco: Endereco }) {
+    const novo = { id: 9000 + this.clientes.length + 1, nome: c.nome, telefone: c.telefone.replace(/\D/g, ''), endereco: { ...c.endereco } };
+    this.clientes.push(novo);
+    return novo;
+  }
   /** Quando cada venda foi criada (ISO); os testes podem trocar. */
   datas: string[] = [];
   canceladas = new Set<number>();
@@ -199,7 +258,7 @@ const PAGINAS_DE_PRODUTOS = 4;
 
 type Pagina<T> = { data?: T[]; pagination?: { has_next?: boolean } } | null;
 
-export class ApiRevGasHttp implements ApiRevGas, ConsultaVendas, BuscaCliente, ConsultaErp {
+export class ApiRevGasHttp implements ApiRevGas, ConsultaVendas, BuscaCliente, ConsultaErp, ClientesErp {
   private readonly base: string;
   private readonly fetch: typeof fetch;
   private readonly intervaloMs: number;
@@ -284,6 +343,38 @@ export class ApiRevGasHttp implements ApiRevGas, ConsultaVendas, BuscaCliente, C
       return d < dia;
     });
     return vendas.sort(recentesPrimeiro);
+  }
+
+  async clientePorTelefone(telefone: string) {
+    // Sem número, GET /customers?phone= listaria clientes quaisquer: nunca "reconhecer" a pessoa errada.
+    if (telefone.replace(/\D/g, '').length < 10) return null;
+    for (const numero of variantesTelefone(telefone)) {
+      const r = await this.consultar('GET', `/customers?phone=${numero}&page_size=5`);
+      if (r.status !== 200) throw new Error(`GET /customers respondeu ${r.status}`);
+      const c = (r.dados as Pagina<ClienteApi>)?.data?.[0];
+      if (c) return clienteDaApi(c, numero);
+    }
+    return null;
+  }
+
+  async criarCliente(c: { nome: string; telefone: string; endereco: Endereco }) {
+    const telefone = c.telefone.replace(/\D/g, '');
+    const e = c.endereco;
+    const r = await this.consultar('POST', '/customers', {
+      name: c.nome,
+      type: 'PHYSICAL',
+      phones: [`+${telefone}`],
+      location: e.logradouro,
+      number: e.numero,
+      neighborhood: e.bairro,
+      city: e.cidade,
+      state_federation: e.uf,
+    });
+    // A criação devolve { id } (testado em 28/11); aceita também { data: { id } }.
+    const d = r.dados as (ClienteApi & { data?: ClienteApi }) | null;
+    const criado = d?.data ?? d;
+    if ((r.status !== 200 && r.status !== 201) || typeof criado?.id !== 'number') throw new Error(`POST /customers respondeu ${r.status}`);
+    return { id: criado.id, nome: c.nome, telefone, endereco: { ...e } };
   }
 
   produtos(): Promise<ProdutoErp[]> {

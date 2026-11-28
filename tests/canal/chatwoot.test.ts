@@ -4,7 +4,17 @@ import { webhook } from '../ajuda.js';
 
 describe('extrairMensagem', () => {
   it('extrai conversa, telefone só com dígitos e texto', () => {
-    expect(extrairMensagem(webhook(' oi '))).toEqual({ conversaId: 7, telefone: '5586999990000', texto: 'oi' });
+    expect(extrairMensagem(webhook(' oi '))).toEqual({ conversaId: 7, telefone: '5586999990000', texto: 'oi', canal: 'WhatsApp' });
+  });
+
+  it('canal pela caixa de entrada do Chatwoot; chat do site e Instagram chegam sem telefone', () => {
+    const semFone = { meta: { sender: { phone_number: null } } };
+    expect(extrairMensagem(webhook('oi', {}, { ...semFone, channel: 'Channel::WebWidget' }))).toMatchObject({ canal: 'Chat do site', telefone: '' });
+    expect(extrairMensagem(webhook('oi', {}, { ...semFone, channel: 'Channel::Instagram' }))?.canal).toBe('Instagram');
+    expect(extrairMensagem(webhook('oi', {}, { channel: 'Channel::FacebookPage' }))?.canal).toBe('Messenger');
+    expect(extrairMensagem(webhook('oi', {}, { channel: 'Channel::Telegram' }))?.canal).toBe('Telegram');
+    expect(extrairMensagem(webhook('oi', {}, { channel: 'Channel::Api' }))?.canal).toBe('WhatsApp'); // WAHA
+    expect(extrairMensagem(webhook('oi', {}, { channel: 'Channel::Line' }))?.canal).toBe('Line');
   });
 
   it('ignora o que não é mensagem do cliente para o bot', () => {

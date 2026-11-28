@@ -1,0 +1,151 @@
+/*
+ * Página de pedidos /pedir. Pensada para o celular: passos curtos e uma barra fixa embaixo com o
+ * total e o próximo passo. Mesmos tokens do painel (temas claro e escuro, laranja RevGás).
+ * Só fontes do sistema (a CSP não carrega nada de fora). Contraste de texto ≥ 4,5:1.
+ */
+:root {
+  --fundo: #ffffff;
+  --superficie: #f6f6f7;
+  --borda: #d9dbe0;
+  --texto: #1c2024;
+  --sutil: #5f636b;
+  --marca: #c84812;
+  --marca-texto: #ffffff;
+  --perigo: #b42318;
+  --ok: #1e6b34;
+  --ok-fundo: #e6f4ea;
+  --fechado: #a11d14;
+  --fechado-fundo: #fde8e7;
+  --aviso-fundo: #fdf0d9;
+  --aviso: #8a4b00;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fundo: #151518;
+    --superficie: #1f1f23;
+    --borda: #34373c;
+    --texto: #edeef0;
+    --sutil: #b0b4ba;
+    --marca: #fc692b;
+    --marca-texto: #151518;
+    --perigo: #ff8a80;
+    --ok: #8fe0a8;
+    --ok-fundo: #12321d;
+    --fechado: #ffb4ab;
+    --fechado-fundo: #3d1614;
+    --aviso-fundo: #3b2a0c;
+    --aviso: #ffcf87;
+    color-scheme: dark;
+  }
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  background: var(--fundo);
+  color: var(--texto);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-variant-numeric: tabular-nums;
+  /* espaço para a barra fixa não cobrir o fim do conteúdo */
+  padding-bottom: calc(96px + env(safe-area-inset-bottom));
+}
+
+.topo, main { max-width: 640px; margin: 0 auto; padding: 0 16px; }
+.topo { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding-top: 20px; }
+h1 { margin: 0; font-size: 26px; line-height: 1.15; color: var(--marca); letter-spacing: -.01em; }
+h2 { font-size: 19px; margin: 0 0 14px; }
+
+/* O selo da revenda: a única coisa que pede atenção no topo. */
+.situacao { display: inline-block; margin: 8px 0 0; padding: 3px 10px; border-radius: 999px; font-size: 14px; font-weight: 600; background: var(--superficie); color: var(--sutil); }
+.situacao.aberta { background: var(--ok-fundo); color: var(--ok); }
+.situacao.fechada { background: var(--fechado-fundo); color: var(--fechado); }
+
+.passos { list-style: none; display: flex; gap: 6px; padding: 0; margin: 20px 0 18px; font-size: 13px; color: var(--sutil); }
+.passos li { flex: 1; padding-top: 8px; border-top: 3px solid var(--borda); }
+.passos li[aria-current="step"] { color: var(--texto); font-weight: 600; border-top-color: var(--marca); }
+.passos li.feito { border-top-color: var(--marca); }
+
+.aviso { padding: 10px 12px; border-radius: 10px; background: var(--aviso-fundo); color: var(--aviso); margin: 0 0 14px; }
+.nota, .sutil { color: var(--sutil); font-size: 14px; }
+.opcional { color: var(--sutil); font-weight: 400; font-size: 14px; }
+.oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* Produtos */
+.produtos { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.produto { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; padding: 14px; border: 1px solid var(--borda); border-radius: 14px; }
+.produto.esgotado { opacity: .6; }
+.produto .nome { font-weight: 600; display: block; }
+.produto .preco { font-size: 17px; }
+.produto .estado { display: block; font-size: 13px; color: var(--sutil); }
+.contador { display: flex; align-items: center; gap: 4px; }
+.contador output { min-width: 2ch; text-align: center; font-weight: 700; font-size: 18px; }
+.contador button { width: 40px; height: 40px; border-radius: 50%; font-size: 20px; line-height: 1; padding: 0; }
+
+/* Formulários */
+form { display: grid; gap: 12px; }
+label { display: grid; gap: 4px; font-weight: 600; font-size: 15px; }
+input { font: inherit; font-weight: 400; color: inherit; background: var(--fundo); border: 1px solid var(--borda); border-radius: 10px; padding: 11px 12px; width: 100%; }
+input[aria-invalid="true"] { border-color: var(--perigo); }
+.linha { display: grid; grid-template-columns: 1fr 2fr; gap: 12px; }
+.linha.fim { grid-template-columns: 2fr 1fr; }
+.erro-campo { color: var(--perigo); font-weight: 400; font-size: 14px; }
+
+.opcoes { border: 0; margin: 0 0 14px; padding: 0; display: grid; gap: 8px; }
+.opcoes label { display: flex; align-items: center; gap: 10px; padding: 14px; border: 1px solid var(--borda); border-radius: 12px; font-weight: 500; cursor: pointer; }
+.opcoes label:has(input:checked) { border-color: var(--marca); outline: 1px solid var(--marca); }
+.opcoes input { width: auto; accent-color: var(--marca); }
+
+.revisao { display: grid; grid-template-columns: max-content 1fr; gap: 8px 14px; margin: 0 0 12px; }
+.revisao dt { color: var(--sutil); }
+.revisao dd { margin: 0; overflow-wrap: anywhere; }
+.revisao .total { font-size: 20px; font-weight: 700; }
+
+/* Pedido feito */
+.feito { text-align: center; padding: 24px 0; }
+#passo-feito, #passo-acompanhar { margin-top: 24px; }
+.feito h2 { font-size: 26px; color: var(--ok); }
+.feito .numero { font-size: 18px; margin: 0 0 4px; }
+.feito .numero strong { font-size: 32px; display: block; letter-spacing: .02em; }
+.feito button { margin: 8px auto 0; display: block; }
+
+/* Acompanhar */
+.andamento { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--borda); }
+.selo { padding: 2px 10px; border-radius: 999px; font-size: 14px; font-weight: 600; background: var(--superficie); }
+.selo.ativa { background: var(--ok-fundo); color: var(--ok); }
+.selo.cancelada { background: var(--fechado-fundo); color: var(--fechado); }
+.timeline { list-style: none; margin: 12px 0; padding: 0 0 0 14px; border-left: 2px solid var(--borda); display: grid; gap: 8px; font-size: 14px; }
+.timeline li { position: relative; }
+.timeline li::before { content: ""; position: absolute; left: -22px; top: 6px; width: 10px; height: 10px; border-radius: 50%; background: var(--fundo); border: 2px solid var(--sutil); }
+.timeline li:last-child::before { background: var(--marca); border-color: var(--marca); }
+
+/* Botões */
+button { font: inherit; font-weight: 600; color: inherit; border-radius: 12px; padding: 12px 18px; border: 1px solid var(--borda); background: transparent; cursor: pointer; }
+button:disabled { opacity: .5; cursor: not-allowed; }
+:is(button, input, label):focus-visible { outline: 2px solid var(--marca); outline-offset: 2px; }
+button.principal { background: var(--marca); color: var(--marca-texto); border-color: var(--marca); }
+button.perigo { color: var(--perigo); border-color: var(--perigo); }
+button.link { border: 0; padding: 4px 0; color: var(--marca); text-decoration: underline; text-underline-offset: 3px; }
+.topo button.link { white-space: nowrap; margin-top: 4px; }
+
+/* Barra fixa: total e próximo passo sempre à mão */
+.barra {
+  position: fixed;
+  inset: auto 0 0 0;
+  background: var(--fundo);
+  border-top: 1px solid var(--borda);
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.barra > div:first-child { display: grid; }
+.barra strong { font-size: 20px; }
+.barra .acoes { display: flex; gap: 8px; }
+@media (min-width: 672px) {
+  .barra { padding-inline: calc((100% - 640px) / 2 + 16px); }
+}

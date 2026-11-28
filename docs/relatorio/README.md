@@ -247,6 +247,16 @@ Fonte: Elaborado pelos autores (2026).
 
 **Ajustes propostos.** Como as sessões não apontaram dificuldades, os ajustes vêm do ensaio de ponta a ponta (seção 5.3), como tratar respostas de rua com várias linhas. Para que um próximo teste discrimine melhor a usabilidade, recomenda-se recrutar pessoas de fora do círculo da equipe, incluir tarefas com correção de dados e troco e registrar a observação de cada sessão junto com o questionário.
 
+### 5.5 v3: porta única para a RevGás (28/11/2026)
+
+Depois da apresentação de 23/11, o professor reforçou que o ponto central do trabalho é a integração com a API da RevGás. A v2 colocou a API no centro do atendimento pelo WhatsApp. A v3 generaliza: **qualquer canal de venda chega à RevGás pela mesma porta** (`src/porta/`), sem banco de pedidos próprio.
+
+- **Cliente real no ERP.** Uma nova chave liberou `/customers`. A porta procura o cliente pelo telefone e, se não acha, cria o cadastro; a venda sai no `customer_id` dele. Se o cadastro falhar, a venda sai no cliente de demonstração, como antes, para nunca perder o pedido.
+- **Canais.** O bot passou a atender qualquer caixa de entrada do Chatwoot (Instagram, Messenger, Telegram, chat do site), pedindo o telefone quando o canal não o envia. Uma API de pedidos (`/api/v1`) atende canais que não são chat, e a página `/pedir` é a vitrine própria da revenda. Cada venda registra o canal; o campo `channel` da API só aceita alguns valores (`WHATSAPP`, `INTEGRATION`, `PARTNER`…), então o nome exato vai também na observação.
+- **Segurança.** Preço e total sempre do catálogo; consulta e cancelamento só com o telefone do pedido; limite de pedidos por IP e por telefone; chave por parceiro, de servidor para servidor. Uma busca pública de cliente por telefone, prevista no plano, foi descartada na implementação: permitiria coletar endereços de terceiros.
+- **Validação.** 277 testes automatizados e um pedido de ponta a ponta pela página no ERP de teste (venda 31080054, cliente real criado, depois cancelada), registrado no [roteiro](../roteiro-demo.md).
+- **Fora do escopo.** Ligar contas reais de Instagram ou Messenger (exige aprovação da Meta e endereço público com HTTPS) e hospedar o sistema: ficam com a revenda, e o [guia do integrador](../integracao.md) explica cada passo.
+
 ## 6. Limitações
 
 As ameaças à validade do estudo quantitativo seguem a classificação de Wohlin et al. (2012) e estão detalhadas no [estudo de avaliação](avaliacao-ia/README.md#5-ameaças-à-validade). As principais limitações do trabalho são:

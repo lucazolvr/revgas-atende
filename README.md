@@ -18,6 +18,7 @@ Projeto de Extensão VI · Transformação Digital · 2026.2
 - 🙋 **Humano de verdade:** "quero falar com um atendente", dúvida que o bot não entende ou falha na API → a conversa vai para a fila do Chatwoot com uma **nota-resumo** e **etiquetas**.
 - 🚨 **Vazamento de gás:** orientações de segurança na hora e conversa marcada como **urgente** no painel.
 - 🧠 **A IA só entende, quem decide é o código:** preço, produto e criação da venda nunca dependem da IA. Sem IA, tudo funciona pelos menus.
+- 🔌 **Uma porta para todos os canais (v3):** WhatsApp, Instagram, Messenger, Telegram e chat do site (pelo Chatwoot), a página de pedidos **`/pedir`** e sistemas parceiros (**API `/api/v1`**) chegam à API da RevGás pelo mesmo caminho, sem banco de pedidos nosso. A venda sai no **cadastro real do cliente** no ERP e registra o canal de origem. Como ligar cada canal: [docs/integracao.md](docs/integracao.md).
 
 ## Arquitetura
 
