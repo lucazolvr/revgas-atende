@@ -6,9 +6,9 @@ const md = readFileSync('docs/metabase.md', 'utf8');
 const conexao = { host: 'postgres', porta: 5432, banco: 'revgas', usuario: 'metabase_leitura', senha: 'x' };
 
 describe('lerConsultas (docs/metabase.md)', () => {
-  it('lê as 8 consultas, com título limpo, SQL e tipo de gráfico', () => {
+  it('lê as 9 consultas, com título limpo, SQL e tipo de gráfico', () => {
     const c = lerConsultas(md);
-    expect(c).toHaveLength(8);
+    expect(c).toHaveLength(9);
     expect(c[0]).toMatchObject({ titulo: 'Requisições recentes', display: 'table' });
     expect(c[1]).toMatchObject({ titulo: 'Requisições por rota e status', display: 'bar', empilhado: true });
     expect(c[5]).toMatchObject({ display: 'pie', dimensoes: ['origem'] });
@@ -60,17 +60,17 @@ function metabaseFalso(estado: { bancos?: any[]; colecoes?: any[]; itens?: any[]
 }
 
 describe('montarPainel', () => {
-  it('cria conexão só leitura, coleção, 8 perguntas e o painel com 8 cartões', async () => {
+  it('cria conexão só leitura, coleção, 9 perguntas e o painel com 9 cartões', async () => {
     const { chamar, chamadas } = metabaseFalso();
     await montarPainel(chamar, lerConsultas(md), conexao);
     const banco = chamadas.find(([m, c]) => m === 'POST' && c === '/database')![2];
     expect(banco).toMatchObject({ engine: 'postgres', name: NOME_BANCO });
     expect(banco.details).toMatchObject({ dbname: 'revgas', user: 'metabase_leitura', 'schema-filters-patterns': 'revgas' });
-    expect(chamadas.filter(([m, c]) => m === 'POST' && c === '/card')).toHaveLength(8);
+    expect(chamadas.filter(([m, c]) => m === 'POST' && c === '/card')).toHaveLength(9);
     const card = chamadas.find(([m, c]) => m === 'POST' && c === '/card')![2];
     expect(card.dataset_query).toMatchObject({ type: 'native', native: { query: expect.stringMatching(/^select/) } });
     const put = chamadas.find(([m, c]) => m === 'PUT' && c.startsWith('/dashboard/'))![2];
-    expect(put.dashcards).toHaveLength(8);
+    expect(put.dashcards).toHaveLength(9);
   });
 
   it('rodar de novo reaproveita tudo pelo nome, sem criar nada', async () => {

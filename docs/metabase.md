@@ -26,7 +26,7 @@ Nenhuma das duas tabelas guarda nome, telefone, endereço ou texto de mensagem. 
 
 3. Crie uma chave de API: **Admin → Configurações → Autenticação → Chaves de API → Criar chave**, com o nome `painel` e o grupo **Administradores**. Copie a chave (ela só aparece uma vez).
 4. Coloque a chave no `.env`: `METABASE_API_KEY=<a chave>`. Ela dá acesso de administrador ao Metabase: trate como as outras chaves e nunca a cole em chat, issue ou commit.
-5. Rode `npm run metabase:painel`. O script (`scripts/metabase-painel.ts`) lê este arquivo e cria ou atualiza a conexão com o `metabase_leitura`, a coleção, as oito perguntas e o painel. Pode rodar de novo sem duplicar nada: depois de mudar um SQL aqui, rode outra vez para atualizar.
+5. Rode `npm run metabase:painel`. O script (`scripts/metabase-painel.ts`) lê este arquivo e cria ou atualiza a conexão com o `metabase_leitura`, a coleção, as nove perguntas e o painel. Pode rodar de novo sem duplicar nada: depois de mudar um SQL aqui, rode outra vez para atualizar.
 6. Abra o link que o script mostra. Ele termina em `#refresh=60`, que atualiza o painel a cada 1 minuto.
 7. Confira em **Admin → Tabelas** que só aparecem `chamadas_api` e `eventos`.
 
@@ -46,7 +46,7 @@ Nenhuma das duas tabelas guarda nome, telefone, endereço ou texto de mensagem. 
 
 4. Confira em **Admin → Tabelas** que só aparecem `chamadas_api` e `eventos`. Se aparecer qualquer tabela do Chatwoot, a conexão está com o banco ou o usuário errado: corrija antes de seguir.
 5. Para cada consulta abaixo: **Novo → Consulta SQL**, escolha o banco "RevGás (integração)", cole o SQL, escolha a visualização indicada e salve com o nome do título. (O comentário `<!-- metabase: ... -->` de cada consulta é o que o script usa para escolher o gráfico; ele não aparece no GitHub.)
-6. Crie o painel **Novo → Painel → "Integração RevGás"**, adicione as oito perguntas e, no ícone de relógio do painel, ligue a **atualização automática a cada 1 minuto**.
+6. Crie o painel **Novo → Painel → "Integração RevGás"**, adicione as nove perguntas e, no ícone de relógio do painel, ligue a **atualização automática a cada 1 minuto**.
 
 Os gráficos por hora olham as últimas 24 horas, no fuso da revenda (`America/Fortaleza`). Para a demonstração, isso mostra o dia inteiro de testes; para outro período, troque o `interval '24 hours'`.
 
@@ -178,6 +178,23 @@ select coalesce(motivo, '(sem motivo)') as motivo,
 from revgas.eventos
 where tipo = 'transferencia'
   and em >= now() - interval '24 hours'
+group by 1
+order by 2 desc;
+```
+
+### 9. Vendas por canal (barras)
+
+<!-- metabase: {"display":"bar","dimensoes":["canal"],"metricas":["vendas"]} -->
+
+De onde vêm as vendas confirmadas: WhatsApp, Instagram, chat do site, página de pedidos ou um sistema parceiro (`API (nome)`). O canal vem do evento `venda` gravado pela porta (`motivo`). As vendas de antes da v3 aparecem como "WhatsApp".
+
+```sql
+select coalesce(motivo, 'WhatsApp') as canal,
+       count(*) as vendas
+from revgas.eventos
+where tipo = 'venda'
+  and resultado = 'ok'
+  and em >= now() - interval '7 days'
 group by 1
 order by 2 desc;
 ```
