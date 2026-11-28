@@ -196,7 +196,7 @@ describe('IA como último recurso', () => {
     const interpretar = vi.fn(async () => null);
     const d = deps({ interpretador: { interpretar } });
     const inicio = novaSessao('5586999990000', { nome: 'Maria' });
-    const pedido = await processar(inicio, '2 botijão no pix pra Rua Nova, 10, Centro, Teresina', d);
+    const pedido = await processar(inicio, '2 botijão P13 no pix pra Rua Nova, 10, Centro, Teresina', d);
     expect(pedido.sessao.estado).toBe('RESUMO');
     expect(interpretar).toHaveBeenCalledTimes(0);
 

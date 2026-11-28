@@ -17,7 +17,12 @@ export function numeroPorExtenso(palavra: string): number | null {
 export function extrairRegras(texto: string, cat: Produto[]): CamposRegra {
   const n = normalizar(texto);
   const resultado: CamposRegra = {};
-  const quantidade = n.match(/\b(\d{1,2}|um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez)\b/);
+  // Só o número colado ao produto ("2 botijões", "dois do P13"): sozinho, ele pode ser o tamanho
+  // ("o de 13 kg"), o número da casa ou um "uma dúvida". A resposta "2" à pergunta da quantidade
+  // continua com o aplicarTexto do motor.
+  const quantidade = n.match(
+    /\b(\d{1,2}|um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez)\s+(?:(?:de|do|da|dos|das)\s+)?(?:botij|bujao|bujoes|gas|agua|galao|galoes|unidade|p\d)/,
+  );
   if (quantidade) {
     const q = /^\d+$/.test(quantidade[1]!) ? Number(quantidade[1]) : numeroPorExtenso(quantidade[1]!);
     if (q && q <= 20) resultado.quantidade = q;
@@ -29,18 +34,20 @@ export function extrairRegras(texto: string, cat: Produto[]): CamposRegra {
     const tamanho = p.codigo.match(/^P(\d+)$/i)?.[1];
     return new RegExp(`\\b${codigo}\\b`, 'i').test(n) || n.includes(nome) ||
       (!!tamanho && new RegExp(`\\b${tamanho}\\s?(kg|quilos?)?\\b`).test(n)) ||
-      (p.codigo.startsWith('AGUA') && /\b(agua|galao)\b/.test(n));
+      (p.codigo.startsWith('AGUA') && /\b(aguas?|galao|galoes)\b/.test(n));
   });
   if (produto) resultado.produto = produto.codigo;
-  else if (resultado.quantidade && /botij|bujao|\bgas\b/.test(n)) {
+  else if (/botij|bujao|\bgas\b/.test(n)) {
+    // "botijão" sem tamanho: só dá para saber qual com um gás só no catálogo; com P13 e P45 o bot
+    // pergunta (mesma regra do aplicarTexto e da IA, #49).
     const gas = cat.filter((p) => /^P\d+$/i.test(p.codigo));
-    if (gas.length) resultado.produto = gas.find((p) => p.codigo.toUpperCase() === 'P13')?.codigo ?? gas[0]!.codigo;
+    if (gas.length === 1) resultado.produto = gas[0]!.codigo;
   }
 
   if (/\bpix\b/.test(n)) resultado.pagamento = 'PIX';
   else if (/dinheir|dinhero|especie/.test(n)) resultado.pagamento = 'MONEY';
   else if (/cartao\s+(?:de\s+)?debito/.test(n)) resultado.pagamento = 'CARTAO_DE_DEBITO';
-  else if (/cartao\s+credito/.test(n)) resultado.pagamento = 'CARTAO_DE_CREDITO';
+  else if (/cartao\s+(?:de\s+)?credito/.test(n)) resultado.pagamento = 'CARTAO_DE_CREDITO';
 
   const troco = n.match(/\btroco\s+(?:pra|para)\s+(?:r\$\s*)?(\d+(?:[.,]\d{1,2})?)/);
   if (troco) resultado.trocoParaCentavos = Math.round(Number(troco[1]!.replace(',', '.')) * 100);
