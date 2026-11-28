@@ -24,6 +24,10 @@ export type VendaResumo = {
   itens: string;
   /** Código da forma de pagamento (PIX, MONEY…); vazio se a venda não tiver. */
   pagamento: string;
+  /** Telefone do cliente na observação (só dígitos); confere o dono do pedido nos canais externos. */
+  telefone: string | null;
+  /** "Instagram", "Página de pedidos"… da observação (`Canal: X.`); null em vendas antigas. */
+  canal: string | null;
 };
 export type HistoricoVenda = VendaResumo & { logs: { status: string; quando: string }[] };
 export type ProdutoErp = { id: number; descricao: string; estoque: number; ativo: boolean };
@@ -134,6 +138,8 @@ function resumo(v: VendaApi, estabelecimentoId?: number): VendaResumo {
     conversaId: Number(v.observation?.match(/Conversa (\d+)\./)?.[1]) || null,
     itens: (v.products ?? []).map((p) => `${p.quantity}x ${p.product_description ?? `produto ${p.product_id}`}`).join(', '),
     pagamento: v.payments?.[0]?.payment_type ?? '',
+    telefone: v.observation?.match(/Cliente: .+? \+?(\d{10,13})\./)?.[1] ?? null,
+    canal: v.observation?.match(/Canal: ([^.]+)\./)?.[1] ?? null,
   };
 }
 

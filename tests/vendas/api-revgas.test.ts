@@ -182,7 +182,7 @@ describe('ApiRevGasHttp v2', () => {
     expect(vendas.map((v) => v.id)).toEqual([9, 5, 2, 4, 1]);
     expect(vendas[0]).toEqual({
       id: 9, data: '2026-11-23T20:00:00-03:00', status: 'ACTIVE', total: 110, endereco: 'Rua Nova, 10', pago: false, doBot: true,
-      cliente: 'Maria', conversaId: null, itens: '', pagamento: '',
+      cliente: 'Maria', conversaId: null, itens: '', pagamento: '', telefone: '5586999990000', canal: null,
     });
   });
 

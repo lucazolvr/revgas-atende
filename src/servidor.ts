@@ -62,11 +62,8 @@ export function criarServidor(deps: DepsServidor) {
     const { sessao: nova, acoes } = await processar(sessao, msg.texto, {
       catalogo: deps.catalogo,
       interpretador,
-      registrar: async (p) => {
-        const r = await deps.registrar(p, msg.conversaId);
-        registrarEvento({ conversaId: msg.conversaId, tipo: 'venda', resultado: r.tipo });
-        return r;
-      },
+      // A porta registra o evento "venda" (com o canal); aqui só passa a conversa.
+      registrar: (p) => deps.registrar(p, msg.conversaId),
       // A mesma regra de privacidade da interpretação vale para o RAG: fora de
       // NUMEROS_IA não enviamos a pergunta ao Gemini e o motor usa o fallback.
       responderDuvida: async (texto) => responderFaq(texto, deps.catalogo) ??

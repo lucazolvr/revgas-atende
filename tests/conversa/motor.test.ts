@@ -310,7 +310,7 @@ describe('ehEmergencia', () => {
 describe('menu principal, acompanhar e cancelar (Tarefa 3)', () => {
   const venda = (id: number, extra: Partial<VendaResumo> = {}): VendaResumo => ({
     id, data: '2026-11-24T13:30:00.000Z', status: 'ACTIVE', total: 220, endereco: 'Rua Nova, 10', pago: false,
-    doBot: true, cliente: 'Maria', conversaId: 7, itens: '2x GLP 13KG', pagamento: 'PIX', ...extra,
+    doBot: true, cliente: 'Maria', conversaId: 7, itens: '2x GLP 13KG', pagamento: 'PIX', telefone: '5586999990000', canal: null, ...extra,
   });
   const historicoDe = (v: VendaResumo): HistoricoVenda => ({ ...v, logs: [{ status: 'OPEN', quando: v.data }, { status: 'ACTIVE', quando: v.data }] });
 

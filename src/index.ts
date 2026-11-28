@@ -8,10 +8,9 @@ import { criarServidor } from './servidor.js';
 import { configurarMetricas } from './metricas.js';
 import { criarRegistroPostgres } from './dados/postgres.js';
 import { registrarPainel } from './painel/rotas.js';
-import { ApiRevGasFalsa, ApiRevGasHttp, type ApiRevGas, type BuscaCliente, type ConsultaErp, type ConsultaVendas } from './vendas/api-revgas.js';
+import { criarPorta, registrarPeloChat } from './porta/porta.js';
+import { ApiRevGasFalsa, ApiRevGasHttp, type ApiRevGas, type BuscaCliente, type ClientesErp, type ConsultaErp, type ConsultaVendas } from './vendas/api-revgas.js';
 import { carregarCatalogo } from './vendas/catalogo.js';
-import { corpoDaVenda } from './vendas/pedido.js';
-import { registrarVenda } from './vendas/registrar.js';
 
 const config = carregarConfig();
 for (const aviso of config.avisos) console.warn(`⚠  ${aviso}`);
@@ -21,7 +20,7 @@ configurarMetricas(config.METRICAS_RETENCAO_DIAS, registro?.evento);
 if (registro) console.log('Registro das chamadas à API e dos eventos no Postgres (banco revgas) ligado.');
 const catalogo = carregarCatalogo();
 
-let api: ApiRevGas & ConsultaVendas & BuscaCliente & ConsultaErp;
+let api: ApiRevGas & ConsultaVendas & BuscaCliente & ConsultaErp & ClientesErp;
 if (config.VENDA_REAL) {
   api = new ApiRevGasHttp(config.REVGAS_API_URL, config.REVGAS_API_KEY!, {
     estabelecimentoId: config.REVGAS_ESTABELECIMENTO,
@@ -33,6 +32,8 @@ if (config.VENDA_REAL) {
   console.log('API RevGás de teste (em memória). Para vender de verdade: VENDA_REAL=true.');
 }
 const ids = { clienteId: config.REVGAS_CLIENTE_DEMO ?? 0, estabelecimentoId: config.REVGAS_ESTABELECIMENTO ?? 0 };
+// Porta única para a RevGás: o bot e a API de pedidos passam por ela (cliente real, canal, sem banco).
+const porta = criarPorta({ api, catalogo, ids: { clienteDemoId: ids.clienteId, estabelecimentoId: ids.estabelecimentoId } });
 
 const gemini = config.GEMINI_API_KEY ? new InterpretadorGemini(config.GEMINI_API_KEY, catalogo, { modelo: config.GEMINI_MODELO }) : null;
 const conhecimento = config.GEMINI_API_KEY
@@ -57,8 +58,8 @@ const { app, ocioso } = criarServidor({
   interpretadorPara: (telefone) =>
     gemini && (iaParaTodos || config.NUMEROS_IA.includes(chaveTelefone(telefone))) ? gemini : null,
   responderDuvida: (texto) => conhecimento?.responder(texto) ?? Promise.resolve(null),
-  registrar: (p, conversaId) => registrarVenda(api, corpoDaVenda(p, catalogo, { ...ids, conversaId })),
-  clienteAnterior: (telefone) => api.ultimoCliente(telefone),
+  registrar: (p, conversaId) => registrarPeloChat(porta, p, 'WhatsApp', conversaId),
+  clienteAnterior: (telefone) => porta.clienteAnterior(telefone),
   consultas: api,
 });
 
