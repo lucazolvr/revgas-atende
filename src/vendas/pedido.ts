@@ -53,6 +53,20 @@ export const UFS = 'AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN 
 
 export const CAMPOS_ENDERECO = ['logradouro', 'numero', 'bairro', 'cidade', 'uf'] as const;
 
+const NOMES_UF: Record<string, string> = {
+  acre: 'AC', alagoas: 'AL', amapa: 'AP', amazonas: 'AM', bahia: 'BA', ceara: 'CE', 'distrito federal': 'DF', 'espirito santo': 'ES',
+  goias: 'GO', maranhao: 'MA', 'mato grosso': 'MT', 'mato grosso do sul': 'MS', 'minas gerais': 'MG', para: 'PA', paraiba: 'PB',
+  parana: 'PR', pernambuco: 'PE', piaui: 'PI', 'rio de janeiro': 'RJ', 'rio grande do norte': 'RN', 'rio grande do sul': 'RS',
+  rondonia: 'RO', roraima: 'RR', 'santa catarina': 'SC', 'sao paulo': 'SP', sergipe: 'SE', tocantins: 'TO',
+};
+
+/** "Piauí" ou "PI" → "PI" (o ERP grava a UF por extenso). Vazio se não reconhecer. */
+export function siglaUf(texto: string | undefined): string {
+  const t = (texto ?? '').trim();
+  if (UFS.includes(t.toUpperCase())) return t.toUpperCase();
+  return NOMES_UF[t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()] ?? '';
+}
+
 export function formatarReais(centavos: number): string {
   return 'R$ ' + (centavos / 100).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 }
