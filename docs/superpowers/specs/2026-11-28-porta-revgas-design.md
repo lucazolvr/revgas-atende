@@ -69,7 +69,7 @@ Rotas em `/api/v1`, sem banco de pedidos, todas passando pela porta:
 Uma página nossa, no estilo dos cardápios digitais, servida em `/pedir`, pensada para celular:
 1. **Catálogo:** produtos com preço e foto ou ícone. Esgotado aparece desabilitado. Com a revenda fechada, a página avisa.
 2. **Carrinho:** mais e menos por produto, com o total ao vivo.
-3. **Dados:** nome, telefone (com máscara) e endereço (rua, número, bairro, cidade e complemento ou referência). Com o telefone, a página sugere o endereço do cadastro da RevGás, só depois de o cliente confirmar que o número é dele.
+3. **Dados:** nome, telefone (com máscara) e endereço (rua, número, bairro, cidade e complemento ou referência). **Sem sugestão de endereço pelo telefone** (decidido na implementação, 28/11): uma rota que devolvesse nome e endereço a partir de um telefone deixaria qualquer pessoa coletar endereços de clientes, e "confirmar que o número é meu" com um clique não prova nada.
 4. **Pagamento:** PIX, dinheiro (com "troco para"), débito ou crédito.
 5. **Checkout:** resumo e "Confirmar pedido" → `POST /api/v1/pedidos`.
 6. **Confirmação:** número da venda e uma área "Acompanhar pedido" com o status e o histórico vindos da API, mais um link para falar no WhatsApp.

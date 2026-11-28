@@ -182,7 +182,7 @@ POST /api/v1/pedidos
   → 400 { erro, campo? } · 409 { erro: 'sem_estoque' | 'revenda_fechada', codigo? } · 429 { erro } · 503 { erro }
 GET  /api/v1/pedidos/:id?telefone=  → 200 { id, status, data, totalCentavos, itens, logs } · 404
 POST /api/v1/pedidos/:id/cancelar   { telefone } → 200 { status: 'CANCEL' } · 404 · 409 (já cancelada) · 503
-GET  /api/v1/clientes?telefone=     → 200 { nome, endereco } · 404   (sugerir o endereço na página)
+(sem rota de busca de cliente: devolveria endereços a quem digitasse um telefone; ver requisitos, RF5)
 ```
 
 **Regras:**
@@ -218,7 +218,7 @@ GET  /api/v1/clientes?telefone=     → 200 { nome, endereco } · 404   (sugerir
 - Textos do cliente sempre com `textContent`.
 - Pensada para celular primeiro, com foco visível e rótulos em todos os campos.
 - Erros da API viram mensagens claras no passo certo: sem estoque volta ao carrinho, endereço incompleto volta aos dados, 429 pede para esperar.
-- Ao digitar o telefone, oferecer "Usar o endereço cadastrado?" (`GET /api/v1/clientes`) e só preencher se o cliente aceitar.
+- ~~Sugerir o endereço cadastrado pelo telefone~~: removido por segurança (ver requisitos, RF5).
 - Visual: seguir o painel (`src/painel/publico/painel.css`: tokens de cor, temas claro e escuro, fontes do sistema), com o laranja RevGás.
 
 - [ ] **Step 1:** Montar a página com os dados de exemplo e conferir no navegador, no celular e no desktop, nos temas claro e escuro.
