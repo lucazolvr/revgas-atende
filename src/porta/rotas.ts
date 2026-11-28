@@ -10,6 +10,7 @@
  * Preço, total e disponibilidade nunca vêm do corpo: sempre do catálogo e do ERP.
  */
 import { timingSafeEqual } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { Produto } from '../vendas/catalogo.js';
@@ -89,8 +90,32 @@ function mesmaChave(a: string, b: string) {
   return x.length === y.length && timingSafeEqual(x, y);
 }
 
+/** Página /pedir: só recursos deste sistema; não pode ser emoldurada por outro site. */
+const CSP_PAGINA = [
+  "default-src 'none'",
+  "script-src 'self'",
+  "style-src 'self'",
+  "connect-src 'self'",
+  "img-src 'self' data:",
+  "base-uri 'none'",
+  "form-action 'none'",
+  "frame-ancestors 'none'",
+].join('; ');
+
+const ler = (nome: string) => readFileSync(new URL(`./publico/${nome}`, import.meta.url), 'utf8');
+
 export function registrarApiPedidos(app: FastifyInstance, deps: DepsApiPedidos) {
   const agora = deps.agora ?? Date.now;
+  for (const [rota, arquivo, tipo] of [
+    ['/pedir', 'pedir.html', 'text/html; charset=utf-8'],
+    ['/pedir/pedir.css', 'pedir.css', 'text/css; charset=utf-8'],
+    ['/pedir/pedir.js', 'pedir.js', 'text/javascript; charset=utf-8'],
+  ] as const) {
+    const conteudo = ler(arquivo);
+    app.get(rota, async (_req, reply) =>
+      reply.header('content-security-policy', CSP_PAGINA).header('referrer-policy', 'no-referrer').header('x-content-type-options', 'nosniff').type(tipo).send(conteudo),
+    );
+  }
   const pedidosPorIp = limitador(3, 10 * 60_000, agora);
   const pedidosPorTelefone = limitador(3, 10 * 60_000, agora);
   const consultasPorIp = limitador(60, 60_000, agora);

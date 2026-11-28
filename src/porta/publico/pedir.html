@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="referrer" content="no-referrer">
+    <meta name="description" content="Peça seu gás e sua água sem sair de casa.">
+    <title>Peça seu gás · RevGás</title>
+    <link rel="stylesheet" href="/pedir/pedir.css">
+  </head>
+  <body>
+    <header class="topo">
+      <div class="marca">
+        <h1>Peça seu gás</h1>
+        <p id="situacao" class="situacao" role="status">Consultando a revenda…</p>
+      </div>
+      <button id="ir-acompanhar" type="button" class="link">Acompanhar pedido</button>
+    </header>
+
+    <main>
+      <ol class="passos" aria-label="Etapas do pedido">
+        <li data-passo="produtos" aria-current="step">Produtos</li>
+        <li data-passo="entrega">Entrega</li>
+        <li data-passo="pagamento">Pagamento</li>
+        <li data-passo="revisar">Revisar</li>
+      </ol>
+
+      <p id="aviso" class="aviso" role="alert" hidden></p>
+
+      <!-- 1. Produtos -->
+      <section id="passo-produtos" class="passo" aria-labelledby="t-produtos">
+        <h2 id="t-produtos">O que você precisa?</h2>
+        <ul id="produtos" class="produtos"></ul>
+      </section>
+
+      <!-- 2. Entrega -->
+      <section id="passo-entrega" class="passo" aria-labelledby="t-entrega" hidden>
+        <h2 id="t-entrega">Para quem e onde entregar</h2>
+        <form id="form-entrega" novalidate>
+          <label>Seu nome <input name="nome" autocomplete="name" required maxlength="80"></label>
+          <label>Telefone com DDD <input name="telefone" type="tel" inputmode="tel" autocomplete="tel" required placeholder="(86) 99999-0000"></label>
+          <label>Rua ou avenida <input name="logradouro" autocomplete="address-line1" required maxlength="120"></label>
+          <div class="linha">
+            <label class="estreito">Número <input name="numero" inputmode="numeric" required maxlength="20"></label>
+            <label>Bairro <input name="bairro" required maxlength="120"></label>
+          </div>
+          <div class="linha fim">
+            <label>Cidade <input name="cidade" autocomplete="address-level2" required maxlength="120" value="Teresina"></label>
+            <label class="estreito">UF <input name="uf" autocomplete="address-level1" required maxlength="2" value="PI"></label>
+          </div>
+          <label>Complemento ou ponto de referência <span class="opcional">(opcional)</span>
+            <input name="complemento" maxlength="255" placeholder="Casa amarela, perto da praça">
+          </label>
+        </form>
+      </section>
+
+      <!-- 3. Pagamento -->
+      <section id="passo-pagamento" class="passo" aria-labelledby="t-pagamento" hidden>
+        <h2 id="t-pagamento">Como vai pagar na entrega?</h2>
+        <fieldset id="pagamentos" class="opcoes">
+          <legend class="oculto">Forma de pagamento</legend>
+        </fieldset>
+        <label id="campo-troco" hidden>Troco para quanto? <span class="opcional">(deixe vazio se não precisar)</span>
+          <input id="troco" inputmode="decimal" placeholder="R$ 200,00">
+        </label>
+      </section>
+
+      <!-- 4. Revisar -->
+      <section id="passo-revisar" class="passo" aria-labelledby="t-revisar" hidden>
+        <h2 id="t-revisar">Confira seu pedido</h2>
+        <dl id="revisao" class="revisao"></dl>
+        <p class="nota">O pedido vai direto para o sistema da revenda. Você paga na entrega.</p>
+      </section>
+
+      <!-- 5. Pedido feito -->
+      <section id="passo-feito" class="passo feito" aria-labelledby="t-feito" hidden tabindex="-1">
+        <h2 id="t-feito">Pedido feito!</h2>
+        <p class="numero">Pedido nº <strong id="numero-venda"></strong></p>
+        <p id="total-feito" class="nota"></p>
+        <button id="ver-andamento" type="button" class="secundario">Ver andamento</button>
+        <button id="novo-pedido" type="button" class="link">Fazer outro pedido</button>
+      </section>
+
+      <!-- Acompanhar -->
+      <section id="passo-acompanhar" class="passo" aria-labelledby="t-acompanhar" hidden>
+        <h2 id="t-acompanhar">Acompanhar pedido</h2>
+        <form id="form-acompanhar" class="linha" novalidate>
+          <label class="estreito">Nº do pedido <input name="id" inputmode="numeric" required></label>
+          <label>Telefone do pedido <input name="telefone" type="tel" inputmode="tel" required placeholder="(86) 99999-0000"></label>
+        </form>
+        <button id="consultar" type="button" class="secundario">Consultar</button>
+        <div id="andamento" class="andamento" hidden>
+          <p><span id="selo" class="selo"></span> <strong id="andamento-total"></strong></p>
+          <p id="andamento-itens"></p>
+          <ol id="historico" class="timeline"></ol>
+          <button id="cancelar" type="button" class="perigo" hidden>Cancelar pedido</button>
+          <p id="resultado-cancelar" role="status"></p>
+        </div>
+        <button id="voltar-loja" type="button" class="link">Voltar aos produtos</button>
+      </section>
+    </main>
+
+    <footer id="barra" class="barra">
+      <div>
+        <span id="barra-itens" class="sutil">Carrinho vazio</span>
+        <strong id="barra-total" aria-live="polite">R$ 0,00</strong>
+      </div>
+      <div class="acoes">
+        <button id="voltar" type="button" class="secundario" hidden>Voltar</button>
+        <button id="avancar" type="button" class="principal" disabled>Continuar</button>
+      </div>
+    </footer>
+
+    <script src="/pedir/pedir.js"></script>
+  </body>
+</html>

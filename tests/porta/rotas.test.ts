@@ -26,6 +26,17 @@ function montar() {
 }
 
 describe('API de pedidos /api/v1', () => {
+  it('serve a página /pedir com CSP restrita (só este sistema, sem moldura de outro site)', async () => {
+    const { pedir } = montar();
+    for (const url of ['/pedir', '/pedir/pedir.css', '/pedir/pedir.js']) {
+      const r = await pedir('GET', url);
+      expect(r.statusCode).toBe(200);
+      expect(r.headers['content-security-policy']).toContain("frame-ancestors 'none'");
+      expect(r.headers['content-security-policy']).toContain("connect-src 'self'");
+    }
+    expect((await pedir('GET', '/pedir')).body).toContain('Peça seu gás');
+  });
+
   it('catálogo com preço, disponibilidade, pagamentos e revenda aberta', async () => {
     const { api, pedir } = montar();
     api.produtosErp = [{ id: 26717, descricao: 'GLP 13KG', estoque: 933, ativo: true }];
