@@ -95,7 +95,7 @@ function montarComanda(v) {
   comanda.querySelector('.numero').textContent = `Venda nº ${v.id}`;
   comanda.querySelector('.valor').textContent = reais(v.total);
   comanda.querySelector('.cliente').textContent = v.cliente || 'Cliente não informado';
-  comanda.querySelector('.itens').textContent = `${v.itens || 'Itens não informados'} · ${nomePagamento(v.pagamento)}`;
+  comanda.querySelector('.itens').textContent = [v.itens || 'Itens não informados', nomePagamento(v.pagamento), v.canal && `via ${v.canal}`].filter(Boolean).join(' · ');
   comanda.querySelector('.endereco').textContent = v.endereco || '';
   pintar(comanda, v, v.podeCancelar);
   if (vistos && !vistos.has(v.id)) comanda.classList.add('nova');

@@ -126,7 +126,7 @@ function mostrar(d) {
   selo.className = `selo ${classeStatus(v.status)}`;
   selo.textContent = statusVenda(v.status);
   $('total').textContent = reais(v.total);
-  $('quando').textContent = `Registrada às ${horaRevenda(v.data)} (${haQuanto(v.data)}) · ${v.pago ? 'pagamento recebido' : 'pagamento na entrega'}`;
+  $('quando').textContent = `Registrada às ${horaRevenda(v.data)} (${haQuanto(v.data)})${v.canal ? ` via ${v.canal}` : ''} · ${v.pago ? 'pagamento recebido' : 'pagamento na entrega'}`;
   mostrarComparacao(d.pedido, v);
   $('modo').textContent = 'Os dados do ERP vêm da API da RevGás a cada abertura desta aba.';
   mostrarHistorico($('historico'), v.logs || []);
