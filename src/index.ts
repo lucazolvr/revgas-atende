@@ -9,6 +9,7 @@ import { configurarMetricas } from './metricas.js';
 import { criarRegistroPostgres } from './dados/postgres.js';
 import { registrarPainel } from './painel/rotas.js';
 import { criarPorta, registrarPeloChat } from './porta/porta.js';
+import { lerCanais, registrarApiPedidos } from './porta/rotas.js';
 import { ApiRevGasFalsa, ApiRevGasHttp, type ApiRevGas, type BuscaCliente, type ClientesErp, type ConsultaErp, type ConsultaVendas } from './vendas/api-revgas.js';
 import { carregarCatalogo } from './vendas/catalogo.js';
 
@@ -62,6 +63,11 @@ const { app, ocioso } = criarServidor({
   clienteAnterior: (telefone) => porta.clienteAnterior(telefone),
   consultas: api,
 });
+
+// API de pedidos e página /pedir: canais que não são chat, pela mesma porta.
+const canais = lerCanais(config.PORTA_CANAIS);
+registrarApiPedidos(app, { porta, catalogo, canais });
+console.log(`API de pedidos em /api/v1 (${canais.size} ${canais.size === 1 ? 'parceiro' : 'parceiros'} com chave) e página de pedidos em /pedir.`);
 
 if (config.PAINEL_TOKEN) {
   registrarPainel(app, {
