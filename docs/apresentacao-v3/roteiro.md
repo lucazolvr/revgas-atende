@@ -33,13 +33,13 @@ Cerca de 25 segundos por slide. As falas são um guia: digam com as suas palavra
 > O Gateway resolve o cliente e cria a venda na API da RevGás, o `POST /sales`.
 > A resposta volta pelo mesmo canal, em 0,2 a 1,4 segundo no nosso ambiente. Se a qualquer momento o cliente pedir uma pessoa, a conversa já está no Chatwoot, com um resumo para o atendente.
 
-## 5. Máquina de estados · Lucas
+## 5. Máquina de estados · Joao Vitor
 
 > Por dentro, o bot é uma máquina de estados, não um chat livre. Cada etapa sabe o que ainda falta: nome, produto, quantidade, endereço, pagamento.
 > As regras vêm primeiro: uma mensagem com tudo vai direto ao resumo, sem chamar IA. A IA só entra quando as regras não entendem.
 > O passo novo é o telefone, em laranja. Instagram e chat do site não mandam o número, então o bot pergunta antes do resumo, porque a venda e o acompanhamento dependem dele. Volto para o João.
 
-## 6. Cliente real no ERP · João Vitor
+## 6. Cliente real no ERP · Lucas
 
 > Antes, toda venda ia para um cliente de demonstração. Agora o Gateway procura o cliente pelo telefone, com e sem o nono dígito. Achou, usa o cadastro dele. Não achou, cria. Se a API falhar ou recusar, a venda sai no cliente de demonstração, como antes. A regra é: a venda nunca se perde por causa do cadastro. Eduardo.
 
