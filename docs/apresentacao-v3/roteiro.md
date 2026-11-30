@@ -6,8 +6,8 @@ Cerca de 25 segundos por slide. As falas são um guia: digam com as suas palavra
 | Quem | Slides | Tempo |
 |---|---|---|
 | Luiza | 1, 2 e 11 (abertura e fechamento) | ~1 min 15 |
-| João Vitor | 3, 6 e 9 (gateway, cliente real, garantias) | ~1 min 15 |
-| Lucas | 4 e 5 (fluxo do pedido e máquina de estados) | ~1 min 15 |
+| João Vitor | 3, 5 e 9 (gateway, cliente real, garantias) | ~1 min 15 |
+| Lucas | 4 e 6 (fluxo do pedido e máquina de estados) | ~1 min 15 |
 | Eduardo | 7, 8 e 10 (API e página, telas reais, números) | ~1 min 15 |
 
 ---
