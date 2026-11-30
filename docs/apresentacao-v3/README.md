@@ -6,6 +6,7 @@ O deck interativo, com animações, morphs e notas de fala, está no claude.ai:
 Esta pasta é uma cópia de consulta:
 
 - **`index.html`**: os 11 slides em sequência, para abrir no navegador sem login. É só o visual estático: as setas dos diagramas, os ícones e as animações aparecem apenas no deck interativo. As notas de fala estão no próprio arquivo, dentro de cada `<aside>`.
+- **`roteiro.md`**: quem fala em cada slide e o que dizer (5 minutos, 4 pessoas).
 - **`imagens/`**: os prints do chat do site e da página `/pedir` usados no slide "Na prática" (ensaio de 28/11/2026, só dados de teste). O print do WhatsApp é o `../relatorio/ensaio-2026-11-22/1a-pedido-ia-whatsapp.webp`.
 
 | # | Slide |
